@@ -1,0 +1,128 @@
+{
+  "name": "Workflow 1 - Tuteur IA intelligent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tuteur-ia",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        0
+      ],
+      "id": "07138d8e-9b8f-4afe-8106-cb35c99841f4",
+      "name": "Webhook",
+      "webhookId": "d2785ae9-f065-4df2-8058-356f6a0678b0"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"answer\": $json.output, \"student\": $('Webhook').item.json.body.student } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        16
+      ],
+      "id": "5b6a5264-1861-46a5-b396-5b57c2d4ddce",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.question }}",
+        "options": {
+          "systemMessage": "=Tu es un tuteur pédagogique pour une plateforme e-learning.\nTu réponds en français, de façon claire, simple et avec un exemple.\nÉtudiant : {{ $json.body.student }}\nCours : {{ $json.body.course }}\nRéponds uniquement à des questions liées à ce cours."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "4ea762c7-c2fe-45e7-bfdf-c6d4cf711ea4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-3-flash-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        160
+      ],
+      "id": "65ce5658-30a2-47ed-afa7-e0b10e8b7ecf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zGb1W5L4KD2lOmTu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "80ff2f3b-a7c9-4a6d-aea2-6e0c6762256d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "70a84b110e9046ed189a8550e230f0f3befd5d2b04d025b920c786473f920994"
+  },
+  "nodeGroups": [],
+  "id": "l9Zd4u53lIFKmjW3",
+  "tags": []
+}
