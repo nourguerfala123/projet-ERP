@@ -1,1 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="student_progress_template" name="Ma progression">
+        <t t-call="website.layout">
+            <div class="container my-5">
+                <h1 class="text-center mb-4">
+                    Ma progression
+                </h1>
 
+                <p class="text-center text-muted mb-5">
+                    Suivez votre avancement dans vos formations.
+                </p>
+
+                <div class="row">
+                    <t t-if="courses">
+                        <t t-foreach="courses" t-as="course">
+                            <div class="col-md-4 mb-4">
+                                <div class="card shadow-sm p-3">
+                                    <h4 t-esc="course['name']"/>
+
+                                    <p class="mt-3">
+                                        Progression :
+                                        <strong t-esc="str(course['progress']) + '%'"/>
+                                    </p>
+
+                                    <div class="progress">
+                                        <div class="progress-bar"
+                                             role="progressbar"
+                                             t-att-style="'width: %s%%' % course['progress']">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+
+                    <t t-else="">
+                        <div class="col-12 text-center">
+                            <p>Vous n'êtes inscrit à aucune formation.</p>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
