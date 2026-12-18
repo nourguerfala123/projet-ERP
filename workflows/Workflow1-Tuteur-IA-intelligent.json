@@ -11,7 +11,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        -528,
+        -784,
         0
       ],
       "id": "07138d8e-9b8f-4afe-8106-cb35c99841f4",
@@ -21,14 +21,14 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { \"answer\": $json.output, \"student\": $('Webhook').item.json.body.student } }}",
+        "responseBody": "={{ { \"answer\": $json.output, \"student\": $('Webhook').first().json.body.etudiant, \"course\": $('Webhook').first().json.body.cours } }}",
         "options": {}
       },
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        32,
-        16
+        352,
+        0
       ],
       "id": "5b6a5264-1861-46a5-b396-5b57c2d4ddce",
       "name": "Respond to Webhook"
@@ -36,15 +36,15 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.body.question }}",
+        "text": "={{ $('Webhook').first().json.body.question }}",
         "options": {
-          "systemMessage": "=Tu es un tuteur pédagogique pour une plateforme e-learning.\nTu réponds en français, de façon claire, simple et avec un exemple.\nÉtudiant : {{ $json.body.student }}\nCours : {{ $json.body.course }}\nRéponds uniquement à des questions liées à ce cours."
+          "systemMessage": "=Tu es un tuteur pédagogique pour une plateforme e-learning.\nTu réponds en français, de façon claire et simple, avec un exemple.\nÉtudiant : {{ $('Webhook').first().json.body.etudiant }}\nCours : {{ $('Webhook').first().json.body.cours }}\n\nContenu du cours (leçons disponibles) :\n{{ $json.lessons.map(l => `- ${l.name} (${l.slide_category}) : ${l.url}\\n  ${(l.description || '').slice(0, 300)}`).join('\\n') }}\n\nRègles :\n1. Appuie ta réponse sur les leçons ci-dessus.\n2. À la fin, recommande la ou les leçons les plus utiles avec leur lien.\n3. Si la question n'a aucun rapport avec ce cours, dis-le poliment et invite l'étudiant à contacter son formateur.\n4. N'invente aucun lien : utilise uniquement ceux de la liste.\n5. Ne fais pas référence à une image ou à une vidéo que tu ne vois pas."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -320,
+        32,
         0
       ],
       "id": "4ea762c7-c2fe-45e7-bfdf-c6d4cf711ea4",
@@ -58,8 +58,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        -384,
-        160
+        48,
+        208
       ],
       "id": "65ce5658-30a2-47ed-afa7-e0b10e8b7ecf",
       "name": "Google Gemini Chat Model",
@@ -69,6 +69,86 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "slide.slide",
+          "mode": "list",
+          "cachedResultName": "Slides"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "name, slide_category, url, description, channel_id"
+        },
+        "filters": {
+          "filter": []
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        -592,
+        0
+      ],
+      "id": "21e9d4c4-4b43-41a8-9dd9-e7c638803d96",
+      "name": "Get many records",
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "3YbzAYARSZfd3qKs",
+          "name": "Odoo (API Key) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "lessons",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "d9c75525-fac8-4d63-bf71-2444dd613fbd",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ce3f6673-ab2e-4588-9361-192de2e55279",
+              "leftValue": "={{ $json.channel_id[0] }}",
+              "rightValue": "={{ Number($('Webhook').first().json.body.course_id) }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "603caf1f-c5f6-4524-b6dd-a05c99b9671b",
+      "name": "Filter"
     }
   ],
   "pinData": {},
@@ -77,7 +157,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Get many records",
             "type": "main",
             "index": 0
           }
@@ -110,6 +190,39 @@
           }
         ]
       ]
+    },
+    "Get many records": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -117,7 +230,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "80ff2f3b-a7c9-4a6d-aea2-6e0c6762256d",
+  "versionId": "e887f28e-2056-4f1c-879b-9715f5c708a5",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "70a84b110e9046ed189a8550e230f0f3befd5d2b04d025b920c786473f920994"
