@@ -38,7 +38,7 @@
         "promptType": "define",
         "text": "={{ $('Webhook').first().json.body.question }}",
         "options": {
-          "systemMessage": "={{ $json.lessons.map(l => `- ${l.name} (${l.slide_category}) ${l.url || ''}\\n  ${String(l.description || '').replace(/<[^>]*>/g, ' ').slice(0, 300)}${l.text ? '\\n  Contenu du document : ' + l.text.slice(0, 4000) : ''}`).join('\\n') }}"
+          "systemMessage": "=Tu es un tuteur pédagogique pour une plateforme e-learning.\nTu réponds en français, de façon claire et simple, avec un exemple.\nÉtudiant : {{ $('Webhook').first().json.body.etudiant }}\nCours : {{ $('Webhook').first().json.body.cours }}\n\nContenu du cours (leçons disponibles) :\n{{ $json.lessons.filter(l => l.name && (l.url || l.text)).map(l => `- ${l.name} (${l.slide_category}) ${l.url || ''}\\n  ${String(l.description || '').replace(/<[^>]*>/g, ' ').slice(0, 300)}${l.text ? '\\n  Contenu du document : ' + l.text.slice(0, 4000) : ''}`).join('\\n') || 'AUCUNE LEÇON DISPONIBLE' }}\n\nRègles :\n1. Appuie ta réponse sur les leçons ci-dessus.\n2. Si la question n'a aucun rapport avec ce cours, dis-le poliment et invite l'étudiant à contacter son formateur.\n3. N'invente aucun lien : utilise uniquement ceux de la liste.\n4. Ne fais pas référence à une image ou à une vidéo que tu ne vois pas.\n5. Si un document contient la réponse, appuie-toi sur son contenu, cite son nom exact, puis termine par une section \"Pour aller plus loin\" avec les liens des vidéos les plus utiles.\n6. Si le contenu indique AUCUNE LEÇON DISPONIBLE, dis à l'étudiant qu'aucun contenu n'est disponible pour ce cours et invite-le à contacter son formateur.\n7. Si aucune leçon n'est disponible pour ce cours, dis-le à l'étudiant et invite-le à contacter son formateur."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -148,7 +148,8 @@
         0
       ],
       "id": "603caf1f-c5f6-4524-b6dd-a05c99b9671b",
-      "name": "Filter"
+      "name": "Filter",
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -407,7 +408,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "77a103f6-f1a3-4e1f-8ab0-adf3ea3d7924",
+  "versionId": "58da2f10-4b41-407c-b568-a528478d3686",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "70a84b110e9046ed189a8550e230f0f3befd5d2b04d025b920c786473f920994"
