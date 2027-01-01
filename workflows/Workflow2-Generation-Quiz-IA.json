@@ -1,0 +1,458 @@
+{
+  "name": "Workflow 2 - Génération de quiz IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "=quiz-ia",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -1424,
+        -16
+      ],
+      "id": "3e204c79-7f32-4138-bb1c-58abd7f7a0b6",
+      "name": "Webhook",
+      "webhookId": "7cc548ea-af4f-47b9-a203-dfa59dd1cbe9"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"valid\": $json.valid, \"errors\": $json.errors, \"course\": $('Webhook').first().json.body.cours, \"questions\": $json.questions } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1232,
+        -16
+      ],
+      "id": "8f2ccd9c-bd56-432b-ac03-de89f184d919",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Génère le quiz du cours",
+        "options": {
+          "systemMessage": "=Tu es un générateur de quiz pédagogique.\nCours : {{ $('Webhook').first().json.body.cours }}\n\nContenu du cours :\n{{ $json.lessons.filter(l => l.name && (l.url || l.text)).map(l => `- ${l.name}\\n  ${String(l.description || '').replace(/<[^>]*>/g, ' ').slice(0, 300)}${l.text ? '\\n  Contenu du document : ' + l.text.slice(0, 4000) : ''}`).join('\\n') || 'AUCUNE LEÇON DISPONIBLE' }}\n\nGénère {{ $('Webhook').first().json.body.nb_questions || 5 }} questions à choix multiples basées uniquement sur le contenu ci-dessus.\nRéponds UNIQUEMENT avec du JSON valide, sans texte autour ni balises markdown, au format exact :\n{\"questions\":[{\"question\":\"...\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"correct_index\":0,\"explanation\":\"...\"}]}\n\nRègles :\n1. Chaque question a exactement 4 options et une seule bonne réponse.\n2. correct_index est un nombre de 0 à 3 (position de la bonne option).\n3. Écris tout en français.\n4. Si le contenu indique AUCUNE LEÇON DISPONIBLE, renvoie {\"questions\":[]}."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        704,
+        -16
+      ],
+      "id": "def5146c-91ac-47f0-a1f5-2f739b211903",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-3-flash-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        208
+      ],
+      "id": "a0294dfe-5f0d-492c-a6e6-ae39527080e7",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zGb1W5L4KD2lOmTu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "slide.slide",
+          "mode": "list",
+          "cachedResultName": "Slides"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "name, slide_category, url, description, channel_id, source_type, document_google_url, binary_content"
+        },
+        "filters": {
+          "filter": []
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        -1248,
+        0
+      ],
+      "id": "895ab976-c3fc-4b60-afa0-550f9eac0850",
+      "name": "Get many records",
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "3YbzAYARSZfd3qKs",
+          "name": "Odoo (API Key) account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "lessons",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        496,
+        -16
+      ],
+      "id": "e7901ba8-6a7f-4360-a799-1b2ac7e81a65",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ce3f6673-ab2e-4588-9361-192de2e55279",
+              "leftValue": "={{ $json.channel_id[0] }}",
+              "rightValue": "={{ Number($('Webhook').first().json.body.course_id) }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        -976,
+        0
+      ],
+      "id": "bbd8e70a-7299-401d-90e5-3a93e16f918d",
+      "name": "Filter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "721304f2-91a6-4c6c-8f8c-794a9dc5ff28",
+              "leftValue": "={{ $json.binary_content ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -736,
+        0
+      ],
+      "id": "5aa696da-dd1d-45e7-9907-20cb51bbb94a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "binary_content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        -464,
+        -160
+      ],
+      "id": "117a498e-d7e1-451d-923f-ae88b10f7aaa",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        -160
+      ],
+      "id": "e5b42ae6-d2b1-4850-bd20-7fe2d28c26e3",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "42058ed4-727a-4945-8e91-3245478b5a4f",
+              "name": "name",
+              "value": "={{ $('If').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b878a3ef-1cd0-4c02-aeaa-44eed3f4a89d",
+              "name": "slide_category",
+              "value": "document",
+              "type": "string"
+            },
+            {
+              "id": "d0a580f7-1786-4170-b8b5-d32ddb0af2ae",
+              "name": "description",
+              "value": "={{ $('If').item.json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "7bf66008-d3a2-4528-ad35-660ff965d35a",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        80,
+        -160
+      ],
+      "id": "f4a9fa3d-bc8a-4ddb-b2e6-75a7d5efb8fe",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "9cdb8fed-7469-4016-afe9-38726e43ca9e",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output || '';\nconst clean = raw.replace(/```json|```/g, '').trim();\nlet quiz;\ntry {\n  quiz = JSON.parse(clean);\n} catch (e) {\n  return [{ json: { valid: false, errors: ['JSON invalide'], questions: [] } }];\n}\nconst questions = Array.isArray(quiz.questions) ? quiz.questions : [];\nconst errors = [];\nif (questions.length === 0) errors.push('Aucune question générée');\nquestions.forEach((q, i) => {\n  if (!q.question) errors.push(`Q${i + 1} : question manquante`);\n  if (!Array.isArray(q.options) || q.options.length !== 4) errors.push(`Q${i + 1} : 4 options requises`);\n  if (!Number.isInteger(q.correct_index) || q.correct_index < 0 || q.correct_index > 3) errors.push(`Q${i + 1} : correct_index invalide`);\n});\nreturn [{ json: { valid: errors.length === 0, errors, questions } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        -16
+      ],
+      "id": "b8c15393-0e67-47f5-89b9-ee40c03ab01f",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {},
+          "params": {},
+          "query": {},
+          "body": {
+            "cours": "Bases de données SQL",
+            "course_id": 3,
+            "nb_questions": 5
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get many records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many records": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7869cc92-d1b9-4694-abbd-a6e7e654c247",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "70a84b110e9046ed189a8550e230f0f3befd5d2b04d025b920c786473f920994"
+  },
+  "nodeGroups": [],
+  "id": "L0lRFJm2a5ETRWUS",
+  "tags": []
+}
