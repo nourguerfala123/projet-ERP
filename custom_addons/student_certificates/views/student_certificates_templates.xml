@@ -1,0 +1,25 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="student_certificates_template" name="Mes certificats">
+        <t t-call="website.layout">
+            <div class="container my-5">
+                <h2 class="text-center mb-4">
+                    Mes certificats
+                </h2>
+
+                <p class="text-center text-muted">
+                    Retrouvez ici les certificats obtenus après
+                    la réussite de vos formations.
+                </p>
+
+                <t t-if="not certificates">
+                    <div class="alert alert-info text-center mt-4">
+                        Vous n'avez pas encore obtenu de certificat.
+                    </div>
+                </t>
+
+            </div>
+        </t>
+    </template>
+</odoo>
