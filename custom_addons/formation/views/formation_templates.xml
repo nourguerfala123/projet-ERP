@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="formation_list" name="Nos formations">
+        <t t-call="website.layout">
+            <div class="container my-5">
+                <h1 class="text-center mb-5">Nos formations</h1>
+                <div class="row">
+                    <div t-foreach="courses" t-as="course" class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body d-flex flex-column">
+                                <h4 t-field="course.name"/>
+                                <div t-field="course.description_short"/>
+                                <p class="text-muted">
+                                    Durée : <span t-field="course.total_time" t-options="{'widget': 'duration', 'unit': 'hour', 'round': 'minute'}"/>
+                                </p>
+                                <a class="btn btn-primary mt-auto" t-att-href="course.website_url">Voir la formation</a>
+                            </div>
+                        </div>
+                    </div>
+                    <p t-if="not courses" class="text-center">Aucune formation disponible.</p>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
